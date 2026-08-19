@@ -3,92 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neon Timing Ring</title>
+    <title>Neon Timing Ring : Override</title>
+    <!-- 사이버펑크 느낌의 구글 폰트 -->
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #0f0f16;
+            --bg: #050508;
+            --surface: rgba(10, 15, 30, 0.6);
             --neon-blue: #00f3ff;
             --neon-red: #ff0055;
             --neon-green: #00ff66;
             --neon-gold: #ffd700;
+            --glass-border: rgba(0, 243, 255, 0.2);
         }
         body {
             margin: 0; padding: 0; background-color: var(--bg); color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Rajdhani', sans-serif;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             min-height: 100vh; overflow: hidden; touch-action: none;
+            /* 배경 그리드 효과 */
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
         }
+        
         #game-container {
-            position: relative; width: 100%; max-width: 400px; aspect-ratio: 1;
+            position: relative; width: 100%; max-width: 420px; aspect-ratio: 1;
             display: flex; flex-direction: column; align-items: center;
         }
+
+        /* 캔버스 스타일링 */
         canvas {
             width: 100%; height: 100%;
-            background: radial-gradient(circle, #1a1a2e 0%, var(--bg) 80%);
-            border-radius: 50%; box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            background: radial-gradient(circle, #0b101d 0%, var(--bg) 70%);
+            border-radius: 50%; 
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.1), inset 0 0 30px rgba(0, 243, 255, 0.05);
+            border: 1px solid rgba(0, 243, 255, 0.1);
         }
+
+        /* 글래스모피즘 오버레이 (UI 퀄리티업) */
         .overlay {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 105%; height: 105%;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: rgba(15, 15, 22, 0.9); border-radius: 50%; z-index: 10;
+            background: var(--surface); 
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); border-radius: 50%; z-index: 10;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .overlay.rect {
+            width: 90%; height: auto; border-radius: 20px; padding: 30px 0;
         }
         .hidden { display: none !important; }
         
-        h1 { font-size: 24px; text-shadow: 0 0 10px var(--neon-blue); margin-bottom: 10px; text-align: center; }
+        h1 { 
+            font-size: 32px; font-weight: 700; margin-bottom: 10px; text-align: center; 
+            letter-spacing: 2px; text-transform: uppercase;
+        }
+        .title-glow { color: #fff; text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue); }
+        
+        /* 상단 스코어 보드 */
         .score-board {
             position: absolute; top: -60px; width: 100%;
-            display: flex; justify-content: space-between; font-size: 16px;
+            display: flex; justify-content: space-between; font-size: 18px; font-weight: 700;
+            letter-spacing: 1px; color: #a0aab5;
         }
+        .score-board span span { color: #fff; text-shadow: 0 0 8px var(--neon-blue); font-size: 20px; }
+
+        /* 공통 버튼 디자인 */
         button {
-            padding: 10px 20px; font-size: 16px; font-weight: bold; margin: 5px;
-            background: transparent; color: var(--neon-blue);
-            border: 2px solid var(--neon-blue); border-radius: 8px;
-            cursor: pointer; transition: 0.2s; box-shadow: 0 0 10px var(--neon-blue) inset;
+            padding: 12px 28px; font-size: 18px; font-weight: 700; font-family: 'Rajdhani', sans-serif;
+            background: rgba(0, 243, 255, 0.05); color: var(--neon-blue);
+            border: 1px solid var(--neon-blue); border-radius: 4px;
+            cursor: pointer; transition: all 0.2s ease; 
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2) inset;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin: 8px;
         }
-        button:hover { background: var(--neon-blue); color: #000; }
-        button.small-btn { padding: 6px 12px; font-size: 14px; margin-top: 10px; }
+        button:hover { 
+            background: var(--neon-blue); color: #000; 
+            box-shadow: 0 0 20px var(--neon-blue); transform: translateY(-2px);
+        }
+        button.small-btn { padding: 8px 16px; font-size: 15px; border-color: rgba(255,255,255,0.3); color: #ccc; box-shadow: none; }
+        button.small-btn:hover { background: rgba(255,255,255,0.1); color: #fff; border-color: #fff; }
 
-        input[type="text"] {
-            padding: 10px; font-size: 16px; border: 2px solid var(--neon-blue);
-            background: transparent; color: white; border-radius: 5px; text-align: center;
-            margin-bottom: 10px; width: 150px; outline: none; text-transform: uppercase;
-        }
-        input[type="text"]:focus { box-shadow: 0 0 10px var(--neon-blue); }
-        
         /* 탭 버튼 스타일 */
-        #leaderboard-tabs {
-            display: flex; gap: 10px; margin-bottom: 15px;
-        }
-        .tab-btn {
-            padding: 5px 15px; font-size: 14px; color: #888; border-color: #555; box-shadow: none;
-        }
-        .tab-btn.active {
-            color: var(--neon-blue); border-color: var(--neon-blue);
-            box-shadow: 0 0 8px var(--neon-blue) inset;
-        }
+        #leaderboard-tabs { display: flex; gap: 5px; margin-bottom: 15px; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 8px; }
+        .tab-btn { padding: 6px 16px; font-size: 15px; border: none; box-shadow: none; margin: 0; background: transparent; border-radius: 4px; }
+        .tab-btn.active { background: rgba(0, 243, 255, 0.2); color: var(--neon-blue); box-shadow: none; border-bottom: 2px solid var(--neon-blue); }
 
-        /* 20개까지 스크롤 되도록 max-height 조정 */
+        /* 랭킹 리스트 */
         .leaderboard-list {
-            list-style: none; padding: 0; width: 85%; text-align: left;
-            max-height: 200px; overflow-y: auto; margin-bottom: 20px;
-            /* 스크롤바 꾸미기 */
-            scrollbar-width: thin; scrollbar-color: var(--neon-blue) transparent;
+            list-style: none; padding: 0 15px; width: 85%; text-align: left;
+            max-height: 220px; overflow-y: auto; margin-bottom: 20px;
+            scrollbar-width: thin; scrollbar-color: var(--neon-blue) rgba(0,0,0,0.2);
         }
-        .leaderboard-list::-webkit-scrollbar { width: 6px; }
-        .leaderboard-list::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 3px; }
-
+        .leaderboard-list::-webkit-scrollbar { width: 4px; }
+        .leaderboard-list::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 2px; }
         .leaderboard-list li {
-            padding: 8px 0; border-bottom: 1px dashed rgba(0, 243, 255, 0.2);
-            display: flex; justify-content: space-between; font-size: 14px;
+            padding: 10px 0; border-bottom: 1px solid rgba(0, 243, 255, 0.1);
+            display: flex; justify-content: space-between; align-items: center; font-size: 16px;
         }
-        .rank-1 { color: var(--neon-gold); text-shadow: 0 0 5px var(--neon-gold); font-weight: bold; font-size: 16px;}
-        .rank-2 { color: silver; font-weight: bold; }
-        .rank-3 { color: #cd7f32; font-weight: bold; }
+        .rank-1 { color: var(--neon-gold); text-shadow: 0 0 8px var(--neon-gold); font-size: 18px; font-weight: 700;}
+        .rank-2 { color: silver; font-weight: 700; }
+        .rank-3 { color: #cd7f32; font-weight: 700; }
+        .date-text { font-size: 13px; color: #888; letter-spacing: 0; }
 
+        /* 하단 설정 패널 */
         .settings {
-            position: absolute; bottom: -80px; display: flex; gap: 15px; font-size: 14px;
-            background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px;
+            position: absolute; bottom: -80px; display: flex; gap: 20px; font-size: 15px;
+            background: var(--surface); padding: 12px 20px; border-radius: 8px;
+            border: 1px solid var(--glass-border); backdrop-filter: blur(8px);
+            align-items: center; color: #ccc;
         }
+        select, input[type="checkbox"] { cursor: pointer; background: transparent; color: #fff; font-family: 'Rajdhani'; border: 1px solid #555;}
+        select { padding: 3px; font-size: 14px; }
         
         .shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
         @keyframes shake {
@@ -103,61 +133,65 @@
 
 <div id="game-container">
     <div class="score-board">
-        <span>최고 기록: <span id="ui-best">0</span></span>
-        <span>남은 시간: <span id="ui-time">30.0</span>s</span>
+        <span>BEST : <span id="ui-best">0</span></span>
+        <span>TIME : <span id="ui-time">30.0</span>s</span>
     </div>
     
-    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <canvas id="gameCanvas" width="420" height="420"></canvas>
     
+    <!-- 시작 화면 -->
     <div id="overlay-start" class="overlay">
-        <h1>NEON TIMING RING</h1>
-        <p style="text-align:center; font-size:14px; color:#aaa; margin-bottom:20px;">
-            파란 영역에 바늘이 올 때 <b>[Spacebar]</b> 탭!<br>
-            틀리지 않고 30초를 버티면 성공!
+        <h1 class="title-glow">SYSTEM<br>READY</h1>
+        <p style="text-align:center; font-size:15px; color:#aaa; margin-bottom:25px; line-height:1.5;">
+            파란 구역 진입 시 <b>[SPACE]</b> 탭<br>
+            30초간 시스템을 유지하십시오.
         </p>
-        <button id="btn-start">게임 시작</button>
-        <button id="btn-show-records" class="small-btn">명예의 전당</button>
+        <button id="btn-start">INITIALIZE</button>
+        <button id="btn-show-records" class="small-btn">DATABASE (기록)</button>
     </div>
     
+    <!-- 일시 정지 화면 -->
+    <div id="overlay-pause" class="overlay hidden">
+        <h1 style="color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue);">SYSTEM PAUSED</h1>
+        <p style="font-size:18px;">정지 시간: <span id="pause-time">0.0</span>s</p>
+        <p style="font-size:14px; color:#888; margin-top:20px;">[ESC] 키를 눌러 재개</p>
+    </div>
+    
+    <!-- 결과 화면 (자동 저장 후 표시됨) -->
     <div id="overlay-result" class="overlay hidden">
-        <h1 id="result-title">SUCCESS</h1>
-        <p>달성 횟수: <span id="result-score">0</span> 회</p>
+        <h1 id="result-title"></h1>
+        <p style="font-size:18px; margin-bottom: 25px; color:#ccc;">달성 횟수: <span id="result-score" style="font-size:24px; color:#fff; font-weight:700;">0</span> 회</p>
+        <p style="font-size:14px; color:var(--neon-blue); margin-bottom:15px;">기록이 자동 저장되었습니다.</p>
         
-        <div id="record-entry" style="display:flex; flex-direction:column; align-items:center; margin-top:10px;">
-            <input type="text" id="player-name" placeholder="이니셜 (최대 3자)" maxlength="3">
-            <button id="btn-save-record">기록 저장</button>
-        </div>
-        
-        <button id="btn-restart" class="small-btn" style="margin-top:20px; border-color: #888; color: #888;">저장 안 하고 다시 시작</button>
+        <button id="btn-restart">REBOOT (다시 시작)</button>
+        <button id="btn-result-leaderboard" class="small-btn">랭킹 확인</button>
     </div>
 
-    <!-- 명예의 전당 (기록 조회) 화면 -->
-    <div id="overlay-leaderboard" class="overlay hidden">
-        <h1 style="color: var(--neon-gold); text-shadow: 0 0 10px var(--neon-gold); margin-bottom:5px;">HALL OF FAME</h1>
+    <!-- 명예의 전당 -->
+    <div id="overlay-leaderboard" class="overlay rect hidden">
+        <h1 style="color: var(--neon-gold); text-shadow: 0 0 10px var(--neon-gold); margin-bottom:15px;">DATABASE LOGS</h1>
         
-        <!-- 난이도 선택 탭 -->
         <div id="leaderboard-tabs">
             <button class="tab-btn active" data-diff="60">EASY</button>
             <button class="tab-btn" data-diff="40">NORMAL</button>
             <button class="tab-btn" data-diff="20">HARD</button>
         </div>
 
-        <ul class="leaderboard-list" id="leaderboard-list">
-            <!-- 리스트 생성 영역 -->
-        </ul>
-        <button id="btn-close-leaderboard" class="small-btn">메인으로</button>
+        <ul class="leaderboard-list" id="leaderboard-list"></ul>
+        <button id="btn-close-leaderboard" class="small-btn" style="margin-top:15px;">메인으로</button>
     </div>
     
+    <!-- 하단 설정 -->
     <div class="settings">
         <label>난이도: 
             <select id="setting-difficulty">
-                <option value="60">쉬움 (60도)</option>
-                <option value="40">보통 (40도)</option>
-                <option value="20">어려움 (20도)</option>
+                <option value="60">EASY (60°)</option>
+                <option value="40">NORMAL (40°)</option>
+                <option value="20">HARD (20°)</option>
             </select>
         </label>
         <label><input type="checkbox" id="setting-mute"> 음소거</label>
-        <label><input type="checkbox" id="setting-nomotion"> 흔들림 끄기</label>
+        <label><input type="checkbox" id="setting-nomotion"> 흔들림 OFF</label>
     </div>
 </div>
 
@@ -167,19 +201,15 @@ const state = {
     currentHits: 0,
     timeLeft: 30.0,
     targetAngle: 0, 
-    targetWidth: 60, // 초기 난이도: 60
+    targetWidth: 60, 
     pointerAngle: 0,
     rotationSpeed: 180,
     isPaused: false,
+    pauseStartTime: 0,
     inputProcessed: false 
 };
 
-// 난이도별 데이터 객체 구조 (60: 쉬움, 40: 보통, 20: 어려움)[cite: 1]
-let recordsData = {
-    "60": [],
-    "40": [],
-    "20": []
-};
+let recordsData = { "60": [], "40": [], "20": [] };
 
 const UI = {
     canvas: document.getElementById('gameCanvas'),
@@ -189,9 +219,10 @@ const UI = {
     overlayStart: document.getElementById('overlay-start'),
     overlayResult: document.getElementById('overlay-result'),
     overlayLeaderboard: document.getElementById('overlay-leaderboard'),
+    overlayPause: document.getElementById('overlay-pause'),
+    pauseTime: document.getElementById('pause-time'),
     resultTitle: document.getElementById('result-title'),
     resultScore: document.getElementById('result-score'),
-    playerName: document.getElementById('player-name'),
     leaderboardList: document.getElementById('leaderboard-list'),
     diffSelect: document.getElementById('setting-difficulty'),
     mute: document.getElementById('setting-mute'),
@@ -200,6 +231,7 @@ const UI = {
     tabBtns: document.querySelectorAll('.tab-btn')
 };
 
+// 사운드 및 이펙트 설정
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
     if (UI.mute.checked) return; 
@@ -231,79 +263,71 @@ function triggerShake() {
     UI.container.classList.add('shake');
 }
 
-// --- 데이터 저장 및 복구 로직 (난이도 분리 및 최대 20건 제한) ---
+// 기록 로드 및 자동 저장
 function loadRecords() {
     try {
-        const saved = localStorage.getItem('neonRing_Records_MultiDiff'); // 이전 데이터 충돌 방지용 새 키
+        const saved = localStorage.getItem('neonRing_Records_Auto'); 
         if (!saved) return { "60": [], "40": [], "20": [] };
-        
         const parsed = JSON.parse(saved);
-        // 저장값이 비거나 손상돼도 기본값 객체로 실행되도록 무결성 검사[cite: 1]
         if (!parsed["60"] || !parsed["40"] || !parsed["20"]) throw new Error("데이터 형식 손상");
         return parsed;
     } catch (e) {
-        console.warn("저장값 손상, 기본값으로 복구합니다.");
         return { "60": [], "40": [], "20": [] }; 
     }
 }
 
 function saveRecords() {
-    try {
-        localStorage.setItem('neonRing_Records_MultiDiff', JSON.stringify(recordsData));
-    } catch (e) {
-        console.error("기록 저장 실패");
-    }
+    try { localStorage.setItem('neonRing_Records_Auto', JSON.stringify(recordsData)); } 
+    catch (e) { console.error("기록 저장 실패"); }
 }
 
-// 메인 화면 최고기록 UI 갱신 함수
 function updateBestScoreDisplay(diffKey) {
     const list = recordsData[diffKey];
     if (list && list.length > 0) {
-        UI.best.innerText = list[0].score;
-    } else {
-        UI.best.innerText = 0;
-    }
+        const clears = list.filter(r => r.success);
+        if(clears.length > 0) UI.best.innerText = clears[0].score;
+        else UI.best.innerText = list[0].score; 
+    } else { UI.best.innerText = 0; }
 }
 
-// 설정창 난이도 변경 시 최고기록 자동 변경
 UI.diffSelect.addEventListener('change', (e) => {
     state.targetWidth = parseInt(e.target.value, 10);
     updateBestScoreDisplay(state.targetWidth.toString());
 });
 
-// 리더보드 렌더링 함수
+// 리더보드 렌더링 (이름 대신 날짜 출력)
 function renderLeaderboard(diffKey) {
     UI.leaderboardList.innerHTML = '';
     const list = recordsData[diffKey];
     
     if (!list || list.length === 0) {
-        UI.leaderboardList.innerHTML = '<li style="justify-content:center; color:#888;">등록된 기록이 없습니다.</li>';
+        UI.leaderboardList.innerHTML = '<li style="justify-content:center; color:#888; border:none;">저장된 데이터가 없습니다.</li>';
         return;
     }
     
     list.forEach((record, index) => {
         const li = document.createElement('li');
         const rankClass = index < 3 ? `rank-${index + 1}` : '';
-        const statusText = record.success ? '<span style="color:var(--neon-green); font-size:11px;">[CLEAR]</span>' : '<span style="color:var(--neon-red); font-size:11px;">[FAIL]</span>';
+        const statusText = record.success 
+            ? '<span style="color:var(--neon-green); font-size:12px; font-weight:bold;">[CLEAR]</span>' 
+            : '<span style="color:var(--neon-red); font-size:12px; font-weight:bold;">[FAIL]</span>';
         
         li.innerHTML = `
-            <span class="${rankClass}">${index + 1}. ${record.name} ${statusText}</span>
-            <span class="${rankClass}">${record.score} 회</span>
+            <div style="display:flex; flex-direction:column;">
+                <span class="${rankClass}">${index + 1}. ${statusText}</span>
+                <span class="date-text">${record.date}</span>
+            </div>
+            <span class="${rankClass}">${record.score} <span style="font-size:12px; color:#888;">HITS</span></span>
         `;
         UI.leaderboardList.appendChild(li);
     });
 }
 
-// 탭 버튼 클릭 이벤트 (리더보드 내 난이도 변경)
 UI.tabBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
-        // 활성화 스타일 변경
         UI.tabBtns.forEach(b => b.classList.remove('active'));
         e.target.classList.add('active');
-        
-        // 해당 난이도 리스트 렌더링
-        const selectedDiff = e.target.getAttribute('data-diff');
-        renderLeaderboard(selectedDiff);
+        renderLeaderboard(e.target.getAttribute('data-diff'));
     });
 });
 
@@ -321,12 +345,13 @@ function startGame() {
     state.timeLeft = 30.0;
     state.pointerAngle = 0;
     state.rotationSpeed = 180; 
+    state.isPaused = false;
     state.targetWidth = parseInt(UI.diffSelect.value, 10);
-    UI.playerName.value = ''; 
     
     UI.overlayStart.classList.add('hidden');
     UI.overlayResult.classList.add('hidden');
     UI.overlayLeaderboard.classList.add('hidden');
+    UI.overlayPause.classList.add('hidden');
     randomizeTarget();
     
     lastTime = performance.now();
@@ -334,21 +359,63 @@ function startGame() {
     reqId = requestAnimationFrame(gameLoop);
 }
 
+// 게임 종료 시 자동 저장 로직 포함
 function endGame(isSuccess) {
     state.status = isSuccess ? 'success' : 'fail';
     
-    UI.resultTitle.innerText = isSuccess ? "TIME UP! SUCCESS!" : "MISS! FAILED";
+    // 1. 자동 저장용 날짜 포맷 생성
+    const now = new Date();
+    const dateStr = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    
+    const playedDiffKey = state.targetWidth.toString(); 
+    
+    // 2. 기록 푸시
+    recordsData[playedDiffKey].push({
+        date: dateStr,
+        score: state.currentHits,
+        success: isSuccess
+    });
+    
+    // 3. 정렬 (클리어 우선, 점수 내림차순) 및 20개 자르기
+    recordsData[playedDiffKey].sort((a, b) => {
+        if (a.success !== b.success) return a.success ? -1 : 1; 
+        return b.score - a.score; 
+    });
+    recordsData[playedDiffKey] = recordsData[playedDiffKey].slice(0, 20);
+    
+    saveRecords();
+    updateBestScoreDisplay(UI.diffSelect.value); 
+    
+    // 4. 결과 화면 UI 업데이트
+    UI.resultTitle.innerText = isSuccess ? "SYSTEM CLEAR" : "SYSTEM FAILED";
     UI.resultTitle.style.color = isSuccess ? "var(--neon-green)" : "var(--neon-red)";
+    UI.resultTitle.style.textShadow = isSuccess ? "0 0 15px var(--neon-green)" : "0 0 15px var(--neon-red)";
     UI.resultScore.innerText = state.currentHits;
     
     UI.overlayResult.classList.remove('hidden');
     if(!isSuccess) { playSound('fail'); triggerShake(); }
+}
+
+function togglePause() {
+    if (state.status !== 'playing') return;
+    state.isPaused = !state.isPaused;
     
-    setTimeout(() => { UI.playerName.focus(); }, 100);
+    if (state.isPaused) {
+        state.pauseStartTime = performance.now();
+        UI.overlayPause.classList.remove('hidden');
+    } else {
+        UI.overlayPause.classList.add('hidden');
+        lastTime = performance.now(); 
+    }
 }
 
 function gameLoop(currentTime) {
-    if (state.status !== 'playing' || state.isPaused) {
+    if (state.status === 'playing' && state.isPaused) {
+        const pausedDuration = (currentTime - state.pauseStartTime) / 1000;
+        UI.pauseTime.innerText = pausedDuration.toFixed(1);
+        lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
+    }
+    if (state.status !== 'playing') {
         lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
     }
 
@@ -369,40 +436,82 @@ function gameLoop(currentTime) {
     reqId = requestAnimationFrame(gameLoop);
 }
 
+// 그래픽 렌더링 업그레이드
 function draw() {
     const ctx = UI.ctx; const cw = UI.canvas.width; const ch = UI.canvas.height;
-    const cx = cw / 2; const cy = ch / 2; const r = 140;
+    const cx = cw / 2; const cy = ch / 2; 
+    const r = 140;
 
     ctx.clearRect(0, 0, cw, ch);
 
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 15; ctx.stroke();
+    // 1. 바깥쪽 장식용 점선 궤도
+    ctx.beginPath(); 
+    ctx.arc(cx, cy, r + 25, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)'; 
+    ctx.lineWidth = 2; 
+    ctx.setLineDash([5, 10]);
+    ctx.stroke();
+    ctx.setLineDash([]); // 점선 초기화
 
+    // 2. 안쪽 기본 게이지 배경
+    ctx.beginPath(); 
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; 
+    ctx.lineWidth = 20; 
+    ctx.stroke();
+
+    // 3. 목표 구역 (타겟) 레이어
     const startRad = (state.targetAngle - state.targetWidth/2) * (Math.PI/180);
     const endRad = (state.targetAngle + state.targetWidth/2) * (Math.PI/180);
-    ctx.beginPath(); ctx.arc(cx, cy, r, startRad, endRad);
-    ctx.strokeStyle = 'var(--neon-blue)'; ctx.shadowBlur = 15; ctx.shadowColor = 'var(--neon-blue)';
-    ctx.stroke(); ctx.shadowBlur = 0; 
+    ctx.beginPath(); 
+    ctx.arc(cx, cy, r, startRad, endRad);
+    ctx.strokeStyle = 'var(--neon-blue)'; 
+    ctx.lineWidth = 20;
+    ctx.lineCap = 'round';
+    ctx.shadowBlur = 20; 
+    ctx.shadowColor = 'var(--neon-blue)';
+    ctx.stroke(); 
+    ctx.shadowBlur = 0; 
+    ctx.lineCap = 'butt';
 
+    // 4. 회전하는 바늘 (포인터)
     const pointerRad = state.pointerAngle * (Math.PI/180);
-    const px = cx + Math.cos(pointerRad) * r; const py = cy + Math.sin(pointerRad) * r;
+    const px = cx + Math.cos(pointerRad) * (r + 10); 
+    const py = cy + Math.sin(pointerRad) * (r + 10);
     
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py);
-    ctx.strokeStyle = state.inputProcessed ? '#888' : '#fff'; 
-    ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); 
+    ctx.moveTo(cx, cy); 
+    ctx.lineTo(px, py);
+    ctx.strokeStyle = state.inputProcessed ? '#555' : '#fff'; 
+    ctx.lineWidth = 4;
+    ctx.shadowBlur = state.inputProcessed ? 0 : 10;
+    ctx.shadowColor = '#fff';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
     
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 48px sans-serif';
+    // 5. 중앙 원형 장식 및 텍스트
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px Rajdhani, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.currentHits, cx, cy);
+    ctx.shadowBlur = 10; ctx.shadowColor = 'var(--neon-blue)';
+    ctx.fillText(state.currentHits, cx, cy + 2); // 폰트 기준점 미세조정
+    ctx.shadowBlur = 0;
 }
 
 function handleInput(e) {
     if (e && e.type === 'keydown' && e.repeat) return;
     
     if (state.status === 'success' || state.status === 'fail') return; 
-
     if (state.status === 'idle') { startGame(); return; }
-    if (state.status === 'playing') {
+    
+    if (state.status === 'playing' && !state.isPaused) {
         if (state.inputProcessed) return; 
         state.inputProcessed = true;
 
@@ -415,10 +524,10 @@ function handleInput(e) {
     }
 }
 
+// 이벤트 바인딩
 window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && document.activeElement !== UI.playerName) {
-        e.preventDefault(); handleInput(e);
-    }
+    if (e.code === 'Escape') { togglePause(); return; }
+    if (e.code === 'Space') { e.preventDefault(); handleInput(e); }
 });
 UI.canvas.addEventListener('mousedown', handleInput);
 UI.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(e); }, {passive: false});
@@ -426,42 +535,10 @@ UI.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInpu
 document.getElementById('btn-start').addEventListener('click', startGame);
 document.getElementById('btn-restart').addEventListener('click', startGame);
 
-// 기록 저장 및 20건 제한 처리 로직[cite: 1]
-document.getElementById('btn-save-record').addEventListener('click', () => {
-    let name = UI.playerName.value.trim().toUpperCase();
-    if (!name) name = "AAA";
-    
-    const playedDiffKey = state.targetWidth.toString(); // 플레이했던 난이도 키
-    
-    recordsData[playedDiffKey].push({
-        name: name,
-        score: state.currentHits,
-        success: state.status === 'success'
-    });
-    
-    // 내림차순 정렬 후 최대 20개까지만 잘라서 보존
-    recordsData[playedDiffKey].sort((a, b) => b.score - a.score);
-    recordsData[playedDiffKey] = recordsData[playedDiffKey].slice(0, 20);
-    
-    saveRecords();
-    updateBestScoreDisplay(UI.diffSelect.value); // 메인 화면 최고기록 갱신
-    
-    // 플레이한 난이도의 탭을 활성화시키고 리더보드 출력
-    UI.tabBtns.forEach(b => {
-        b.classList.remove('active');
-        if(b.getAttribute('data-diff') === playedDiffKey) b.classList.add('active');
-    });
-    
-    UI.overlayResult.classList.add('hidden');
-    renderLeaderboard(playedDiffKey);
-    UI.overlayLeaderboard.classList.remove('hidden');
-});
-
-// 기록 보기 버튼 (현재 선택된 난이도 탭 띄우기)
-document.getElementById('btn-show-records').addEventListener('click', () => {
+function openLeaderboard() {
     UI.overlayStart.classList.add('hidden');
+    UI.overlayResult.classList.add('hidden');
     
-    // 현재 설정창의 난이도에 해당하는 탭 활성화
     const currentDiffKey = UI.diffSelect.value;
     UI.tabBtns.forEach(b => {
         b.classList.remove('active');
@@ -470,7 +547,10 @@ document.getElementById('btn-show-records').addEventListener('click', () => {
     
     renderLeaderboard(currentDiffKey);
     UI.overlayLeaderboard.classList.remove('hidden');
-});
+}
+
+document.getElementById('btn-show-records').addEventListener('click', openLeaderboard);
+document.getElementById('btn-result-leaderboard').addEventListener('click', openLeaderboard);
 
 document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
     state.status = 'idle';
@@ -479,14 +559,13 @@ document.getElementById('btn-close-leaderboard').addEventListener('click', () =>
 });
 
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) state.isPaused = true;
-    else { state.isPaused = false; lastTime = performance.now(); }
+    if (document.hidden && state.status === 'playing' && !state.isPaused) togglePause();
 });
 
 window.onload = () => {
     recordsData = loadRecords();
     state.targetWidth = parseInt(UI.diffSelect.value, 10);
-    updateBestScoreDisplay(state.targetWidth.toString()); // 로드 시 현재 난이도에 맞는 최고기록 세팅
+    updateBestScoreDisplay(state.targetWidth.toString()); 
     draw(); 
 };
 </script>
