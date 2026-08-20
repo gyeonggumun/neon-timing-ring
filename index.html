@@ -175,7 +175,7 @@
         <h1 class="title-glow" style="margin-bottom: 20px; font-size: 28px;">SYSTEM GUIDE</h1>
         <p class="intro-text">
             플레이어는 <strong>스페이스를 클릭해</strong> 타이밍에 맞춰 바를 계속해서 통과시키며 점수를 획득한다.<br>
-            시간 제한은 없으며, <strong>1번이라도 잘못 누르거나 표적을 2번 지나치면 실패</strong>로 게임이 종료된다.
+            시간 제한은 없으며, <strong>1번이라도 잘못 누르거나 표적을 3번 지나치면 실패</strong>로 게임이 종료된다.
         </p>
         <p class="intro-subtext">화면을 클릭하여 계속하기</p>
         <button id="btn-close-intro">확인</button>
@@ -254,7 +254,7 @@ const state = {
     isPaused: false,
     pauseStartTime: 0,
     inputProcessed: false,
-    passCount: 0 // 💡 추가됨: 표적을 몇 번 지나쳤는지 카운트
+    passCount: 0 // 표적을 몇 번 지나쳤는지 카운트
 };
 
 let recordsData = { "60": [], "40": [], "20": [] };
@@ -377,7 +377,7 @@ let reqId = null;
 function randomizeTarget() {
     state.targetAngle = Math.random() * 360;
     state.inputProcessed = false; 
-    state.passCount = 0; // 💡 타겟이 생성될 때 패스 카운트 초기화
+    state.passCount = 0; // 타겟이 생성될 때 패스 카운트 초기화
 }
 
 function startGame() {
@@ -455,7 +455,7 @@ function gameLoop(currentTime) {
     // 회전 속도 증가
     state.rotationSpeed += 10 * deltaTime;
     
-    // 💡 추가됨: 이전 각도를 기억하여 표적을 통과했는지 검사
+    // 이전 각도를 기억하여 표적을 통과했는지 검사
     let prevAngle = state.pointerAngle;
     state.pointerAngle = (state.pointerAngle + state.rotationSpeed * deltaTime) % 360;
 
@@ -471,10 +471,10 @@ function gameLoop(currentTime) {
         }
     }
 
-    // 💡 추가됨: 표적을 통과할 때 카운트를 올리고 2번 지나치면 실패
+    // 표적을 통과할 때 카운트를 올리고 3번 지나치면 실패
     if (crossed) {
         state.passCount++;
-        if (state.passCount >= 2) {
+        if (state.passCount >= 3) {
             endGame();
             return;
         }
