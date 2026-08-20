@@ -124,71 +124,9 @@
             30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
             40%, 60% { transform: translate3d(4px, 0, 0); }
         }
-
-        /* --- 💡 추가됨: 인트로 화면 (오버레이) 스타일 --- */
-        .intro-overlay {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background-color: rgba(5, 5, 8, 0.90);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 9999; cursor: pointer;
-            animation: fadeInOverlay 0.3s ease-in-out;
-        }
-
-        @keyframes fadeInOverlay { from { opacity: 0; } to { opacity: 1; } }
-
-        .intro-content {
-            background: var(--surface); padding: 2.5rem 3rem;
-            border-radius: 16px; text-align: center;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
-            max-width: 90%;
-            animation: slideUpIntro 0.5s ease-out;
-            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-        }
-
-        @keyframes slideUpIntro { 
-            from { opacity: 0; transform: translateY(30px); } 
-            to { opacity: 1; transform: translateY(0); } 
-        }
-
-        .intro-text {
-            font-size: 1.15rem; line-height: 1.8; color: #ccc; 
-            margin-bottom: 2rem; word-break: keep-all;
-        }
-
-        .intro-text strong {
-            color: var(--neon-blue); font-weight: 700;
-            text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
-        }
-
-        .intro-subtext {
-            font-size: 0.95rem; color: #888; margin-bottom: 1.5rem;
-            animation: pulseText 2s infinite;
-        }
-
-        @keyframes pulseText { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
-
-        /* 인트로가 켜져 있을 때 뒤쪽 게임 화면 블러 처리 */
-        #game-container.blurred {
-            filter: blur(6px); pointer-events: none;
-        }
     </style>
 </head>
 <body>
-
-<!-- 💡 추가됨: 게임 시작 전 나타나는 인트로 오버레이 -->
-<div id="overlay-intro" class="intro-overlay">
-    <div class="intro-content">
-        <h1 class="title-glow" style="margin-bottom: 20px; font-size: 28px;">SYSTEM GUIDE</h1>
-        <p class="intro-text">
-            플레이어는 <strong>스페이스를 클릭해</strong> 시간 안에 최대한 많이 목표 바에 맞춰 점수를 많이 얻으면<br>
-            클리어로 <strong>5점을 추가</strong>로 얻고,<br>
-            <strong>1번이라도 잘못 누르면 실패</strong>로 추가 점수 없이 점수가 기록된다.
-        </p>
-        <p class="intro-subtext">화면을 클릭하여 계속하기</p>
-        <button id="btn-close-intro">확인</button>
-    </div>
-</div>
 
 <div id="game-container">
     <div class="score-board">
@@ -287,8 +225,7 @@ const UI = {
     mute: document.getElementById('setting-mute'),
     noMotion: document.getElementById('setting-nomotion'),
     container: document.getElementById('game-container'),
-    tabBtns: document.querySelectorAll('.tab-btn'),
-    overlayIntro: document.getElementById('overlay-intro') // 💡 새로 추가된 부분
+    tabBtns: document.querySelectorAll('.tab-btn')
 };
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -615,15 +552,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.onload = () => {
-    // 💡 추가됨: 초기 로드 시 배경 블러 처리 및 클릭 시 인트로 닫기
-    if (UI.overlayIntro) {
-        UI.container.classList.add('blurred');
-        UI.overlayIntro.addEventListener('click', () => {
-            UI.overlayIntro.classList.add('hidden');
-            UI.container.classList.remove('blurred');
-        });
-    }
-
     recordsData = loadRecords();
     state.targetWidth = parseInt(UI.diffSelect.value, 10);
     updateBestScoreDisplay(state.targetWidth.toString()); 
