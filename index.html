@@ -61,7 +61,7 @@
         
         .score-board {
             position: absolute; top: -60px; width: 100%;
-            display: flex; justify-content: space-between; font-size: 18px; font-weight: 700;
+            display: flex; justify-content: center; font-size: 18px; font-weight: 700;
             letter-spacing: 1px; color: #a0aab5;
         }
         .score-board span span { color: #fff; text-shadow: 0 0 8px var(--neon-blue); font-size: 20px; }
@@ -110,12 +110,7 @@
         }
         select, input[type="checkbox"] { cursor: pointer; background: transparent; color: #fff; font-family: 'Rajdhani'; border: 1px solid #555;}
         select { padding: 3px; font-size: 14px; }
-        
-        /* 옵션 항목 글자 및 배경색 수정 (보이지 않는 문제 해결) */
-        select option {
-            background-color: #0b101d; /* 어두운 배경 */
-            color: #fff; /* 흰색 글자 */
-        }
+        select option { background-color: #0b101d; color: #fff; }
         
         .shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
         @keyframes shake {
@@ -124,14 +119,74 @@
             30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
             40%, 60% { transform: translate3d(4px, 0, 0); }
         }
+
+        /* --- 인트로 화면 (오버레이) 스타일 --- */
+        .intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(5, 5, 8, 0.90);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; cursor: pointer;
+            animation: fadeInOverlay 0.3s ease-in-out;
+        }
+
+        @keyframes fadeInOverlay { from { opacity: 0; } to { opacity: 1; } }
+
+        .intro-content {
+            background: var(--surface); padding: 2.5rem 3rem;
+            border-radius: 16px; text-align: center;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
+            max-width: 90%;
+            animation: slideUpIntro 0.5s ease-out;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+
+        @keyframes slideUpIntro { 
+            from { opacity: 0; transform: translateY(30px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .intro-text {
+            font-size: 1.15rem; line-height: 1.8; color: #ccc; 
+            margin-bottom: 2rem; word-break: keep-all;
+        }
+
+        .intro-text strong {
+            color: var(--neon-blue); font-weight: 700;
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+        }
+
+        .intro-subtext {
+            font-size: 0.95rem; color: #888; margin-bottom: 1.5rem;
+            animation: pulseText 2s infinite;
+        }
+
+        @keyframes pulseText { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+        #game-container.blurred {
+            filter: blur(6px); pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
+<!-- 무한 생존 모드에 맞게 인트로 텍스트 변경 -->
+<div id="overlay-intro" class="intro-overlay">
+    <div class="intro-content">
+        <h1 class="title-glow" style="margin-bottom: 20px; font-size: 28px;">SYSTEM GUIDE</h1>
+        <p class="intro-text">
+            플레이어는 <strong>스페이스를 클릭해</strong> 타이밍에 맞춰 바를 계속해서 통과시키며 점수를 획득한다.<br>
+            시간 제한은 없으며, <strong>1번이라도 잘못 누르면 실패</strong>로 게임이 종료되고 기록이 저장된다.
+        </p>
+        <p class="intro-subtext">화면을 클릭하여 계속하기</p>
+        <button id="btn-close-intro">확인</button>
+    </div>
+</div>
+
 <div id="game-container">
     <div class="score-board">
         <span>BEST : <span id="ui-best">0</span></span>
-        <span>TIME : <span id="ui-time">30.0</span>s</span>
+        <!-- 타이머 UI 완전 제거 -->
     </div>
     
     <canvas id="gameCanvas" width="420" height="420"></canvas>
@@ -140,7 +195,7 @@
         <h1 class="title-glow">SYSTEM<br>READY</h1>
         <p style="text-align:center; font-size:15px; color:#aaa; margin-bottom:25px; line-height:1.5;">
             파란 구역 진입 시 <b>[SPACE]</b> 탭<br>
-            30초간 시스템을 유지하십시오.
+            실수 없이 시스템을 무한 유지하십시오.
         </p>
         <button id="btn-start">INITIALIZE</button>
         <button id="btn-show-records" class="small-btn">DATABASE (기록)</button>
@@ -153,11 +208,10 @@
     </div>
     
     <div id="overlay-result" class="overlay hidden">
-        <h1 id="result-title"></h1>
+        <h1 id="result-title">GAME OVER</h1>
         <div style="text-align: center; margin-bottom: 20px;">
-            <p style="font-size:16px; color:#ccc; margin: 0 0 5px 0;">최종 점수</p>
-            <p style="margin: 0;"><span id="result-score" style="font-size:32px; color:#fff; font-weight:700; text-shadow: 0 0 10px var(--neon-blue);">0</span> PTS</p>
-            <p id="bonus-text" style="font-size:13px; color:var(--neon-gold); margin: 5px 0 0 0; display:none;">+ 5 클리어 보너스!</p>
+            <p style="font-size:16px; color:#ccc; margin: 0 0 5px 0;">최종 획득 점수</p>
+            <p style="margin: 0;"><span id="result-score" style="font-size:32px; color:#fff; font-weight:700; text-shadow: 0 0 10px var(--neon-red);">0</span> PTS</p>
         </div>
         <p style="font-size:13px; color:var(--neon-blue); margin-bottom:15px;">기록이 자동 저장되었습니다.</p>
         
@@ -195,7 +249,6 @@
 const state = {
     status: 'idle', 
     currentHits: 0,
-    timeLeft: 30.0,
     targetAngle: 0, 
     targetWidth: 60, 
     pointerAngle: 0,
@@ -210,7 +263,6 @@ let recordsData = { "60": [], "40": [], "20": [] };
 const UI = {
     canvas: document.getElementById('gameCanvas'),
     ctx: document.getElementById('gameCanvas').getContext('2d'),
-    time: document.getElementById('ui-time'),
     best: document.getElementById('ui-best'),
     overlayStart: document.getElementById('overlay-start'),
     overlayResult: document.getElementById('overlay-result'),
@@ -219,13 +271,13 @@ const UI = {
     pauseTime: document.getElementById('pause-time'),
     resultTitle: document.getElementById('result-title'),
     resultScore: document.getElementById('result-score'),
-    bonusText: document.getElementById('bonus-text'),
     leaderboardList: document.getElementById('leaderboard-list'),
     diffSelect: document.getElementById('setting-difficulty'),
     mute: document.getElementById('setting-mute'),
     noMotion: document.getElementById('setting-nomotion'),
     container: document.getElementById('game-container'),
-    tabBtns: document.querySelectorAll('.tab-btn')
+    tabBtns: document.querySelectorAll('.tab-btn'),
+    overlayIntro: document.getElementById('overlay-intro')
 };
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -300,13 +352,10 @@ function renderLeaderboard(diffKey) {
     list.forEach((record, index) => {
         const li = document.createElement('li');
         const rankClass = index < 3 ? `rank-${index + 1}` : '';
-        const statusText = record.success 
-            ? '<span style="color:var(--neon-green); font-size:12px; font-weight:bold;">[CLEAR]</span>' 
-            : '<span style="color:var(--neon-red); font-size:12px; font-weight:bold;">[FAIL]</span>';
         
         li.innerHTML = `
             <div style="display:flex; flex-direction:column;">
-                <span class="${rankClass}">${index + 1}. ${statusText}</span>
+                <span class="${rankClass}">${index + 1}. <span style="font-size:14px; color:#ccc;">RECORD</span></span>
                 <span class="date-text">${record.date}</span>
             </div>
             <span class="${rankClass}">${record.score} <span style="font-size:12px; color:#888;">PTS</span></span>
@@ -334,7 +383,6 @@ function randomizeTarget() {
 function startGame() {
     state.status = 'playing';
     state.currentHits = 0;
-    state.timeLeft = 30.0;
     state.pointerAngle = 0;
     state.rotationSpeed = 180; 
     state.isPaused = false;
@@ -351,23 +399,16 @@ function startGame() {
     reqId = requestAnimationFrame(gameLoop);
 }
 
-function endGame(isSuccess) {
-    state.status = isSuccess ? 'success' : 'fail';
+function endGame() {
+    state.status = 'fail';
     
-    let finalScore = state.currentHits;
-    if (isSuccess) {
-        finalScore += 5;
-    }
-
     const now = new Date();
     const dateStr = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
     const playedDiffKey = state.targetWidth.toString(); 
     
     recordsData[playedDiffKey].push({
         date: dateStr,
-        hits: state.currentHits, 
-        score: finalScore, 
-        success: isSuccess
+        score: state.currentHits
     });
     
     recordsData[playedDiffKey].sort((a, b) => b.score - a.score);
@@ -376,20 +417,13 @@ function endGame(isSuccess) {
     saveRecords();
     updateBestScoreDisplay(UI.diffSelect.value); 
     
-    UI.resultTitle.innerText = isSuccess ? "SYSTEM CLEAR" : "SYSTEM FAILED";
-    UI.resultTitle.style.color = isSuccess ? "var(--neon-green)" : "var(--neon-red)";
-    UI.resultTitle.style.textShadow = isSuccess ? "0 0 15px var(--neon-green)" : "0 0 15px var(--neon-red)";
-    UI.resultScore.innerText = finalScore;
-    
-    if (isSuccess) {
-        UI.bonusText.style.display = 'block';
-        UI.bonusText.innerText = `(기본 ${state.currentHits}회 + 시스템 유지 보너스 5점)`;
-    } else {
-        UI.bonusText.style.display = 'none';
-    }
+    UI.resultTitle.style.color = "var(--neon-red)";
+    UI.resultTitle.style.textShadow = "0 0 15px var(--neon-red)";
+    UI.resultScore.innerText = state.currentHits;
     
     UI.overlayResult.classList.remove('hidden');
-    if(!isSuccess) { playSound('fail'); triggerShake(); }
+    playSound('fail'); 
+    triggerShake(); 
 }
 
 function togglePause() {
@@ -418,14 +452,8 @@ function gameLoop(currentTime) {
     const deltaTime = (currentTime - lastTime) / 1000;
     lastTime = currentTime;
 
-    state.timeLeft -= deltaTime;
-    if (state.timeLeft <= 0) {
-        state.timeLeft = 0; UI.time.innerText = "0.0"; draw();
-        endGame(true); return; 
-    }
-    UI.time.innerText = state.timeLeft.toFixed(1);
-
-    state.rotationSpeed += 15 * deltaTime;
+    // 무한 모드: 점수가 오를 때마다 속도를 조금씩 높여 긴장감 부여
+    state.rotationSpeed += 10 * deltaTime;
     state.pointerAngle = (state.pointerAngle + state.rotationSpeed * deltaTime) % 360;
 
     draw();
@@ -498,7 +526,7 @@ function draw() {
 function handleInput(e) {
     if (e && e.type === 'keydown' && e.repeat) return;
     
-    if (state.status === 'success' || state.status === 'fail') return; 
+    if (state.status === 'fail') return; 
     if (state.status === 'idle') { startGame(); return; }
     
     if (state.status === 'playing' && !state.isPaused) {
@@ -510,7 +538,7 @@ function handleInput(e) {
 
         if (diff <= state.targetWidth / 2) {
             state.currentHits++; playSound('hit'); randomizeTarget();
-        } else { endGame(false); }
+        } else { endGame(); }
     }
 }
 
@@ -552,6 +580,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.onload = () => {
+    if (UI.overlayIntro) {
+        UI.container.classList.add('blurred');
+        UI.overlayIntro.addEventListener('click', () => {
+            UI.overlayIntro.classList.add('hidden');
+            UI.container.classList.remove('blurred');
+        });
+    }
+
     recordsData = loadRecords();
     state.targetWidth = parseInt(UI.diffSelect.value, 10);
     updateBestScoreDisplay(state.targetWidth.toString()); 
