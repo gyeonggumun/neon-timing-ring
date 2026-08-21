@@ -120,7 +120,6 @@
             40%, 60% { transform: translate3d(4px, 0, 0); }
         }
 
-        /* --- 인트로 화면 (오버레이) 스타일 --- */
         .intro-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             background-color: rgba(5, 5, 8, 0.90);
@@ -244,379 +243,414 @@
 </div>
 
 <script>
-const state = {
-    status: 'idle', 
-    currentHits: 0,
-    targetAngle: 0, 
-    targetWidth: 60, 
-    pointerAngle: 0,
-    rotationSpeed: 180,
-    isPaused: false,
-    pauseStartTime: 0,
-    inputProcessed: false,
-    passCount: 0 // 표적을 몇 번 지나쳤는지 카운트
-};
+// 💡 추가됨: 즉시 실행 함수(IIFE)로 감싸 변수 및 로직의 전역 접근 원천 차단
+(() => {
+    // 💡 추가됨: 점수 변조 방어 로직 (섀도우 해시 및 클로저 캡슐화)
+    const ScoreSystem = (() => {
+        let _score = 0;
+        let _salt = Math.random().toString(36).substring(2);
+        let _hash = btoa(_score + "_" + _salt);
 
-let recordsData = { "60": [], "40": [], "20": [] };
+        const verify = () => {
+            if (btoa(_score + "_" + _salt) !== _hash) {
+                console.warn("🚨 비정상적인 메모리 변조 접근이 감지되었습니다. 시스템을 초기화합니다.");
+                return false;
+            }
+            return true;
+        };
 
-const UI = {
-    canvas: document.getElementById('gameCanvas'),
-    ctx: document.getElementById('gameCanvas').getContext('2d'),
-    best: document.getElementById('ui-best'),
-    overlayStart: document.getElementById('overlay-start'),
-    overlayResult: document.getElementById('overlay-result'),
-    overlayLeaderboard: document.getElementById('overlay-leaderboard'),
-    overlayPause: document.getElementById('overlay-pause'),
-    pauseTime: document.getElementById('pause-time'),
-    resultTitle: document.getElementById('result-title'),
-    resultScore: document.getElementById('result-score'),
-    leaderboardList: document.getElementById('leaderboard-list'),
-    diffSelect: document.getElementById('setting-difficulty'),
-    mute: document.getElementById('setting-mute'),
-    noMotion: document.getElementById('setting-nomotion'),
-    container: document.getElementById('game-container'),
-    tabBtns: document.querySelectorAll('.tab-btn'),
-    overlayIntro: document.getElementById('overlay-intro')
-};
+        return {
+            add: () => {
+                if (verify()) {
+                    _score++;
+                    _hash = btoa(_score + "_" + _salt);
+                } else {
+                    _score = 0; 
+                    _salt = Math.random().toString(36).substring(2);
+                    _hash = btoa(_score + "_" + _salt);
+                }
+            },
+            get: () => {
+                return verify() ? _score : 0;
+            },
+            reset: () => {
+                _score = 0;
+                _salt = Math.random().toString(36).substring(2);
+                _hash = btoa(_score + "_" + _salt);
+            }
+        };
+    })();
 
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-    if (UI.mute.checked) return; 
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    
-    if (type === 'hit') {
-        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-    } else if (type === 'fail') {
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
-        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-    }
-}
+    const state = {
+        status: 'idle', 
+        targetAngle: 0, 
+        targetWidth: 60, 
+        pointerAngle: 0,
+        rotationSpeed: 180,
+        isPaused: false,
+        pauseStartTime: 0,
+        inputProcessed: false,
+        passCount: 0 
+    };
 
-function triggerShake() {
-    if (UI.noMotion.checked) return; 
-    UI.container.classList.remove('shake');
-    void UI.container.offsetWidth; 
-    UI.container.classList.add('shake');
-}
+    let recordsData = { "60": [], "40": [], "20": [] };
 
-function loadRecords() {
-    try {
-        const saved = localStorage.getItem('neonRing_Records_Auto'); 
-        if (!saved) return { "60": [], "40": [], "20": [] };
-        const parsed = JSON.parse(saved);
-        if (!parsed["60"] || !parsed["40"] || !parsed["20"]) throw new Error("데이터 형식 손상");
-        return parsed;
-    } catch (e) {
-        return { "60": [], "40": [], "20": [] }; 
-    }
-}
+    const UI = {
+        canvas: document.getElementById('gameCanvas'),
+        ctx: document.getElementById('gameCanvas').getContext('2d'),
+        best: document.getElementById('ui-best'),
+        overlayStart: document.getElementById('overlay-start'),
+        overlayResult: document.getElementById('overlay-result'),
+        overlayLeaderboard: document.getElementById('overlay-leaderboard'),
+        overlayPause: document.getElementById('overlay-pause'),
+        pauseTime: document.getElementById('pause-time'),
+        resultTitle: document.getElementById('result-title'),
+        resultScore: document.getElementById('result-score'),
+        leaderboardList: document.getElementById('leaderboard-list'),
+        diffSelect: document.getElementById('setting-difficulty'),
+        mute: document.getElementById('setting-mute'),
+        noMotion: document.getElementById('setting-nomotion'),
+        container: document.getElementById('game-container'),
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        overlayIntro: document.getElementById('overlay-intro')
+    };
 
-function saveRecords() {
-    try { localStorage.setItem('neonRing_Records_Auto', JSON.stringify(recordsData)); } 
-    catch (e) { console.error("기록 저장 실패"); }
-}
-
-function updateBestScoreDisplay(diffKey) {
-    const list = recordsData[diffKey];
-    if (list && list.length > 0) {
-        UI.best.innerText = list[0].score; 
-    } else { UI.best.innerText = 0; }
-}
-
-UI.diffSelect.addEventListener('change', (e) => {
-    state.targetWidth = parseInt(e.target.value, 10);
-    updateBestScoreDisplay(state.targetWidth.toString());
-});
-
-function renderLeaderboard(diffKey) {
-    UI.leaderboardList.innerHTML = '';
-    const list = recordsData[diffKey];
-    
-    if (!list || list.length === 0) {
-        UI.leaderboardList.innerHTML = '<li style="justify-content:center; color:#888; border:none;">저장된 데이터가 없습니다.</li>';
-        return;
-    }
-    
-    list.forEach((record, index) => {
-        const li = document.createElement('li');
-        const rankClass = index < 3 ? `rank-${index + 1}` : '';
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (UI.mute.checked) return; 
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         
-        li.innerHTML = `
-            <div style="display:flex; flex-direction:column;">
-                <span class="${rankClass}">${index + 1}. <span style="font-size:14px; color:#ccc;">RECORD</span></span>
-                <span class="date-text">${record.date}</span>
-            </div>
-            <span class="${rankClass}">${record.score} <span style="font-size:12px; color:#888;">PTS</span></span>
-        `;
-        UI.leaderboardList.appendChild(li);
-    });
-}
-
-UI.tabBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        UI.tabBtns.forEach(b => b.classList.remove('active'));
-        e.target.classList.add('active');
-        renderLeaderboard(e.target.getAttribute('data-diff'));
-    });
-});
-
-let lastTime = 0;
-let reqId = null;
-
-function randomizeTarget() {
-    state.targetAngle = Math.random() * 360;
-    state.inputProcessed = false; 
-    state.passCount = 0; // 타겟이 생성될 때 패스 카운트 초기화
-}
-
-function startGame() {
-    state.status = 'playing';
-    state.currentHits = 0;
-    state.pointerAngle = 0;
-    state.rotationSpeed = 180; 
-    state.isPaused = false;
-    state.targetWidth = parseInt(UI.diffSelect.value, 10);
-    
-    UI.overlayStart.classList.add('hidden');
-    UI.overlayResult.classList.add('hidden');
-    UI.overlayLeaderboard.classList.add('hidden');
-    UI.overlayPause.classList.add('hidden');
-    randomizeTarget();
-    
-    lastTime = performance.now();
-    if (reqId) cancelAnimationFrame(reqId);
-    reqId = requestAnimationFrame(gameLoop);
-}
-
-function endGame() {
-    state.status = 'fail';
-    
-    const now = new Date();
-    const dateStr = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
-    const playedDiffKey = state.targetWidth.toString(); 
-    
-    recordsData[playedDiffKey].push({
-        date: dateStr,
-        score: state.currentHits
-    });
-    
-    recordsData[playedDiffKey].sort((a, b) => b.score - a.score);
-    recordsData[playedDiffKey] = recordsData[playedDiffKey].slice(0, 20);
-    
-    saveRecords();
-    updateBestScoreDisplay(UI.diffSelect.value); 
-    
-    UI.resultTitle.style.color = "var(--neon-red)";
-    UI.resultTitle.style.textShadow = "0 0 15px var(--neon-red)";
-    UI.resultScore.innerText = state.currentHits;
-    
-    UI.overlayResult.classList.remove('hidden');
-    playSound('fail'); 
-    triggerShake(); 
-}
-
-function togglePause() {
-    if (state.status !== 'playing') return;
-    state.isPaused = !state.isPaused;
-    
-    if (state.isPaused) {
-        state.pauseStartTime = performance.now();
-        UI.overlayPause.classList.remove('hidden');
-    } else {
-        UI.overlayPause.classList.add('hidden');
-        lastTime = performance.now(); 
-    }
-}
-
-function gameLoop(currentTime) {
-    if (state.status === 'playing' && state.isPaused) {
-        const pausedDuration = (currentTime - state.pauseStartTime) / 1000;
-        UI.pauseTime.innerText = pausedDuration.toFixed(1);
-        lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
-    }
-    if (state.status !== 'playing') {
-        lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
-    }
-
-    const deltaTime = (currentTime - lastTime) / 1000;
-    lastTime = currentTime;
-
-    // 회전 속도 증가
-    state.rotationSpeed += 10 * deltaTime;
-    
-    // 이전 각도를 기억하여 표적을 통과했는지 검사
-    let prevAngle = state.pointerAngle;
-    state.pointerAngle = (state.pointerAngle + state.rotationSpeed * deltaTime) % 360;
-
-    let crossed = false;
-    // 일반적인 통과 (ex: 80 -> 100, 타겟이 90일 때)
-    if (prevAngle <= state.targetAngle && state.pointerAngle > state.targetAngle) {
-        crossed = true;
-    } 
-    // 360도에서 0도로 넘어갈 때의 통과 검사
-    else if (prevAngle > state.pointerAngle) {
-        if (state.targetAngle >= prevAngle || state.targetAngle < state.pointerAngle) {
-            crossed = true;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        
+        if (type === 'hit') {
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'fail') {
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
         }
     }
 
-    // 표적을 통과할 때 카운트를 올리고 3번 지나치면 실패
-    if (crossed) {
-        state.passCount++;
-        if (state.passCount >= 3) {
-            endGame();
+    function triggerShake() {
+        if (UI.noMotion.checked) return; 
+        UI.container.classList.remove('shake');
+        void UI.container.offsetWidth; 
+        UI.container.classList.add('shake');
+    }
+
+    function loadRecords() {
+        try {
+            const saved = localStorage.getItem('neonRing_Records_Auto'); 
+            if (!saved) return { "60": [], "40": [], "20": [] };
+            const parsed = JSON.parse(saved);
+            if (!parsed["60"] || !parsed["40"] || !parsed["20"]) throw new Error("데이터 형식 손상");
+            return parsed;
+        } catch (e) {
+            return { "60": [], "40": [], "20": [] }; 
+        }
+    }
+
+    function saveRecords() {
+        try { localStorage.setItem('neonRing_Records_Auto', JSON.stringify(recordsData)); } 
+        catch (e) { console.error("기록 저장 실패"); }
+    }
+
+    function updateBestScoreDisplay(diffKey) {
+        const list = recordsData[diffKey];
+        if (list && list.length > 0) {
+            UI.best.innerText = list[0].score; 
+        } else { UI.best.innerText = 0; }
+    }
+
+    UI.diffSelect.addEventListener('change', (e) => {
+        state.targetWidth = parseInt(e.target.value, 10);
+        updateBestScoreDisplay(state.targetWidth.toString());
+    });
+
+    function renderLeaderboard(diffKey) {
+        UI.leaderboardList.innerHTML = '';
+        const list = recordsData[diffKey];
+        
+        if (!list || list.length === 0) {
+            UI.leaderboardList.innerHTML = '<li style="justify-content:center; color:#888; border:none;">저장된 데이터가 없습니다.</li>';
             return;
         }
-    }
-
-    draw();
-    reqId = requestAnimationFrame(gameLoop);
-}
-
-function draw() {
-    const ctx = UI.ctx; const cw = UI.canvas.width; const ch = UI.canvas.height;
-    const cx = cw / 2; const cy = ch / 2; 
-    const r = 140;
-
-    ctx.clearRect(0, 0, cw, ch);
-
-    ctx.beginPath(); 
-    ctx.arc(cx, cy, r + 25, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)'; 
-    ctx.lineWidth = 2; 
-    ctx.setLineDash([5, 10]);
-    ctx.stroke();
-    ctx.setLineDash([]); 
-
-    ctx.beginPath(); 
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; 
-    ctx.lineWidth = 20; 
-    ctx.stroke();
-
-    const startRad = (state.targetAngle - state.targetWidth/2) * (Math.PI/180);
-    const endRad = (state.targetAngle + state.targetWidth/2) * (Math.PI/180);
-    ctx.beginPath(); 
-    ctx.arc(cx, cy, r, startRad, endRad);
-    ctx.strokeStyle = 'var(--neon-blue)'; 
-    ctx.lineWidth = 20;
-    ctx.lineCap = 'round';
-    ctx.shadowBlur = 20; 
-    ctx.shadowColor = 'var(--neon-blue)';
-    ctx.stroke(); 
-    ctx.shadowBlur = 0; 
-    ctx.lineCap = 'butt';
-
-    const pointerRad = state.pointerAngle * (Math.PI/180);
-    const px = cx + Math.cos(pointerRad) * (r + 10); 
-    const py = cy + Math.sin(pointerRad) * (r + 10);
-    
-    ctx.beginPath(); 
-    ctx.moveTo(cx, cy); 
-    ctx.lineTo(px, py);
-    ctx.strokeStyle = state.inputProcessed ? '#555' : '#fff'; 
-    ctx.lineWidth = 4;
-    ctx.shadowBlur = state.inputProcessed ? 0 : 10;
-    ctx.shadowColor = '#fff';
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    
-    ctx.beginPath();
-    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 42px Rajdhani, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowBlur = 10; ctx.shadowColor = 'var(--neon-blue)';
-    ctx.fillText(state.currentHits, cx, cy + 2); 
-    ctx.shadowBlur = 0;
-}
-
-function handleInput(e) {
-    if (e && e.type === 'keydown' && e.repeat) return;
-    
-    if (state.status === 'fail') return; 
-    if (state.status === 'idle') { startGame(); return; }
-    
-    if (state.status === 'playing' && !state.isPaused) {
-        if (state.inputProcessed) return; 
-        state.inputProcessed = true;
-
-        let diff = Math.abs(state.pointerAngle - state.targetAngle);
-        if (diff > 180) diff = 360 - diff;
-
-        if (diff <= state.targetWidth / 2) {
-            state.currentHits++; playSound('hit'); randomizeTarget();
-        } else { endGame(); }
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape') { togglePause(); return; }
-    if (e.code === 'Space') { e.preventDefault(); handleInput(e); }
-});
-UI.canvas.addEventListener('mousedown', handleInput);
-UI.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(e); }, {passive: false});
-
-document.getElementById('btn-start').addEventListener('click', startGame);
-document.getElementById('btn-restart').addEventListener('click', startGame);
-
-function openLeaderboard() {
-    UI.overlayStart.classList.add('hidden');
-    UI.overlayResult.classList.add('hidden');
-    
-    const currentDiffKey = UI.diffSelect.value;
-    UI.tabBtns.forEach(b => {
-        b.classList.remove('active');
-        if(b.getAttribute('data-diff') === currentDiffKey) b.classList.add('active');
-    });
-    
-    renderLeaderboard(currentDiffKey);
-    UI.overlayLeaderboard.classList.remove('hidden');
-}
-
-document.getElementById('btn-show-records').addEventListener('click', openLeaderboard);
-document.getElementById('btn-result-leaderboard').addEventListener('click', openLeaderboard);
-
-document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
-    state.status = 'idle';
-    UI.overlayLeaderboard.classList.add('hidden');
-    UI.overlayStart.classList.remove('hidden');
-});
-
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.status === 'playing' && !state.isPaused) togglePause();
-});
-
-window.onload = () => {
-    if (UI.overlayIntro) {
-        UI.container.classList.add('blurred');
-        UI.overlayIntro.addEventListener('click', () => {
-            UI.overlayIntro.classList.add('hidden');
-            UI.container.classList.remove('blurred');
+        
+        list.forEach((record, index) => {
+            const li = document.createElement('li');
+            const rankClass = index < 3 ? `rank-${index + 1}` : '';
+            
+            li.innerHTML = `
+                <div style="display:flex; flex-direction:column;">
+                    <span class="${rankClass}">${index + 1}. <span style="font-size:14px; color:#ccc;">RECORD</span></span>
+                    <span class="date-text">${record.date}</span>
+                </div>
+                <span class="${rankClass}">${record.score} <span style="font-size:12px; color:#888;">PTS</span></span>
+            `;
+            UI.leaderboardList.appendChild(li);
         });
     }
 
-    recordsData = loadRecords();
-    state.targetWidth = parseInt(UI.diffSelect.value, 10);
-    updateBestScoreDisplay(state.targetWidth.toString()); 
-    draw(); 
-};
+    UI.tabBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            UI.tabBtns.forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            renderLeaderboard(e.target.getAttribute('data-diff'));
+        });
+    });
+
+    let lastTime = 0;
+    let reqId = null;
+
+    function randomizeTarget() {
+        state.targetAngle = Math.random() * 360;
+        state.inputProcessed = false; 
+        state.passCount = 0; 
+    }
+
+    function startGame() {
+        state.status = 'playing';
+        ScoreSystem.reset(); 
+        state.pointerAngle = 0;
+        state.rotationSpeed = 180; 
+        state.isPaused = false;
+        state.targetWidth = parseInt(UI.diffSelect.value, 10);
+        
+        UI.overlayStart.classList.add('hidden');
+        UI.overlayResult.classList.add('hidden');
+        UI.overlayLeaderboard.classList.add('hidden');
+        UI.overlayPause.classList.add('hidden');
+        randomizeTarget();
+        
+        lastTime = performance.now();
+        if (reqId) cancelAnimationFrame(reqId);
+        reqId = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+        state.status = 'fail';
+        
+        const now = new Date();
+        const dateStr = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        const playedDiffKey = state.targetWidth.toString(); 
+        const finalScore = ScoreSystem.get();
+        
+        recordsData[playedDiffKey].push({
+            date: dateStr,
+            score: finalScore
+        });
+        
+        recordsData[playedDiffKey].sort((a, b) => b.score - a.score);
+        recordsData[playedDiffKey] = recordsData[playedDiffKey].slice(0, 20);
+        
+        saveRecords();
+        updateBestScoreDisplay(UI.diffSelect.value); 
+        
+        UI.resultTitle.style.color = "var(--neon-red)";
+        UI.resultTitle.style.textShadow = "0 0 15px var(--neon-red)";
+        UI.resultScore.innerText = finalScore;
+        
+        UI.overlayResult.classList.remove('hidden');
+        playSound('fail'); 
+        triggerShake(); 
+    }
+
+    function togglePause() {
+        if (state.status !== 'playing') return;
+        state.isPaused = !state.isPaused;
+        
+        if (state.isPaused) {
+            state.pauseStartTime = performance.now();
+            UI.overlayPause.classList.remove('hidden');
+        } else {
+            UI.overlayPause.classList.add('hidden');
+            lastTime = performance.now(); 
+        }
+    }
+
+    function gameLoop(currentTime) {
+        if (state.status === 'playing' && state.isPaused) {
+            const pausedDuration = (currentTime - state.pauseStartTime) / 1000;
+            UI.pauseTime.innerText = pausedDuration.toFixed(1);
+            lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
+        }
+        if (state.status !== 'playing') {
+            lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
+        }
+
+        const deltaTime = (currentTime - lastTime) / 1000;
+        lastTime = currentTime;
+
+        state.rotationSpeed += 10 * deltaTime;
+        
+        let prevAngle = state.pointerAngle;
+        state.pointerAngle = (state.pointerAngle + state.rotationSpeed * deltaTime) % 360;
+
+        let crossed = false;
+        if (prevAngle <= state.targetAngle && state.pointerAngle > state.targetAngle) {
+            crossed = true;
+        } 
+        else if (prevAngle > state.pointerAngle) {
+            if (state.targetAngle >= prevAngle || state.targetAngle < state.pointerAngle) {
+                crossed = true;
+            }
+        }
+
+        if (crossed) {
+            state.passCount++;
+            if (state.passCount >= 3) {
+                endGame();
+                return;
+            }
+        }
+
+        draw();
+        reqId = requestAnimationFrame(gameLoop);
+    }
+
+    function draw() {
+        const ctx = UI.ctx; const cw = UI.canvas.width; const ch = UI.canvas.height;
+        const cx = cw / 2; const cy = ch / 2; 
+        const r = 140;
+
+        ctx.clearRect(0, 0, cw, ch);
+
+        ctx.beginPath(); 
+        ctx.arc(cx, cy, r + 25, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)'; 
+        ctx.lineWidth = 2; 
+        ctx.setLineDash([5, 10]);
+        ctx.stroke();
+        ctx.setLineDash([]); 
+
+        ctx.beginPath(); 
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)'; 
+        ctx.lineWidth = 20; 
+        ctx.stroke();
+
+        const startRad = (state.targetAngle - state.targetWidth/2) * (Math.PI/180);
+        const endRad = (state.targetAngle + state.targetWidth/2) * (Math.PI/180);
+        ctx.beginPath(); 
+        ctx.arc(cx, cy, r, startRad, endRad);
+        ctx.strokeStyle = 'var(--neon-blue)'; 
+        ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.shadowBlur = 20; 
+        ctx.shadowColor = 'var(--neon-blue)';
+        ctx.stroke(); 
+        ctx.shadowBlur = 0; 
+        ctx.lineCap = 'butt';
+
+        const pointerRad = state.pointerAngle * (Math.PI/180);
+        const px = cx + Math.cos(pointerRad) * (r + 10); 
+        const py = cy + Math.sin(pointerRad) * (r + 10);
+        
+        ctx.beginPath(); 
+        ctx.moveTo(cx, cy); 
+        ctx.lineTo(px, py);
+        ctx.strokeStyle = state.inputProcessed ? '#555' : '#fff'; 
+        ctx.lineWidth = 4;
+        ctx.shadowBlur = state.inputProcessed ? 0 : 10;
+        ctx.shadowColor = '#fff';
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        
+        ctx.beginPath();
+        ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 42px Rajdhani, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowBlur = 10; ctx.shadowColor = 'var(--neon-blue)';
+        ctx.fillText(ScoreSystem.get(), cx, cy + 2); 
+        ctx.shadowBlur = 0;
+    }
+
+    function handleInput(e) {
+        if (e && e.type === 'keydown' && e.repeat) return;
+        
+        if (state.status === 'fail') return; 
+        if (state.status === 'idle') { startGame(); return; }
+        
+        if (state.status === 'playing' && !state.isPaused) {
+            if (state.inputProcessed) return; 
+            state.inputProcessed = true;
+
+            let diff = Math.abs(state.pointerAngle - state.targetAngle);
+            if (diff > 180) diff = 360 - diff;
+
+            if (diff <= state.targetWidth / 2) {
+                ScoreSystem.add(); 
+                playSound('hit'); randomizeTarget();
+            } else { endGame(); }
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape') { togglePause(); return; }
+        if (e.code === 'Space') { e.preventDefault(); handleInput(e); }
+    });
+    UI.canvas.addEventListener('mousedown', handleInput);
+    UI.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(e); }, {passive: false});
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    function openLeaderboard() {
+        UI.overlayStart.classList.add('hidden');
+        UI.overlayResult.classList.add('hidden');
+        
+        const currentDiffKey = UI.diffSelect.value;
+        UI.tabBtns.forEach(b => {
+            b.classList.remove('active');
+            if(b.getAttribute('data-diff') === currentDiffKey) b.classList.add('active');
+        });
+        
+        renderLeaderboard(currentDiffKey);
+        UI.overlayLeaderboard.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-show-records').addEventListener('click', openLeaderboard);
+    document.getElementById('btn-result-leaderboard').addEventListener('click', openLeaderboard);
+
+    document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+        state.status = 'idle';
+        UI.overlayLeaderboard.classList.add('hidden');
+        UI.overlayStart.classList.remove('hidden');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.status === 'playing' && !state.isPaused) togglePause();
+    });
+
+    window.onload = () => {
+        if (UI.overlayIntro) {
+            UI.container.classList.add('blurred');
+            UI.overlayIntro.addEventListener('click', () => {
+                UI.overlayIntro.classList.add('hidden');
+                UI.container.classList.remove('blurred');
+            });
+        }
+
+        recordsData = loadRecords();
+        state.targetWidth = parseInt(UI.diffSelect.value, 10);
+        updateBestScoreDisplay(state.targetWidth.toString()); 
+        draw(); 
+    };
+})();
 </script>
 </body>
 </html>
