@@ -244,8 +244,6 @@
 
 <script>
 (() => {
-    // 💡 방어 1: 브라우저 원본 시간 함수들 안전하게 복사 및 격리
-    // 사용자가 콘솔에서 글로벌 함수를 오버라이드해도 내부 동작에는 영향을 주지 못함
     const _reqAnimFrame = requestAnimationFrame.bind(window);
     const _cancelAnimFrame = cancelAnimationFrame.bind(window);
     const _perfNow = performance.now.bind(performance);
@@ -319,6 +317,17 @@
         overlayIntro: document.getElementById('overlay-intro')
     };
 
+    // 💡 방어 3: DOM 요소 값 임의 변조 방어 로직 추가 (화이트리스트 검사)
+    function getValidatedDifficulty() {
+        let val = parseInt(UI.diffSelect.value, 10);
+        if (val !== 60 && val !== 40 && val !== 20) {
+            console.warn("🚨 비정상적인 난이도 값이 감지되어 기본값으로 복구합니다.");
+            val = 60; // 60, 40, 20이 아니면 강제로 60 설정
+            UI.diffSelect.value = "60"; 
+        }
+        return val;
+    }
+
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playSound(type) {
         if (UI.mute.checked) return; 
@@ -374,8 +383,8 @@
         } else { UI.best.innerText = 0; }
     }
 
-    UI.diffSelect.addEventListener('change', (e) => {
-        state.targetWidth = parseInt(e.target.value, 10);
+    UI.diffSelect.addEventListener('change', () => {
+        state.targetWidth = getValidatedDifficulty(); // 유효성 검사 통과한 값만 저장
         updateBestScoreDisplay(state.targetWidth.toString());
     });
 
@@ -426,7 +435,8 @@
         state.pointerAngle = 0;
         state.rotationSpeed = 180; 
         state.isPaused = false;
-        state.targetWidth = parseInt(UI.diffSelect.value, 10);
+        
+        state.targetWidth = getValidatedDifficulty(); // 시작 시 DOM 조작 방어 검사
         
         UI.overlayStart.classList.add('hidden');
         UI.overlayResult.classList.add('hidden');
@@ -434,7 +444,7 @@
         UI.overlayPause.classList.add('hidden');
         randomizeTarget();
         
-        lastTime = _perfNow(); // 💡 캡슐화된 시간 함수 사용
+        lastTime = _perfNow(); 
         if (reqId) _cancelAnimFrame(reqId);
         reqId = _reqAnimFrame(gameLoop);
     }
@@ -472,7 +482,7 @@
         state.isPaused = !state.isPaused;
         
         if (state.isPaused) {
-            state.pauseStartTime = _perfNow(); // 💡 캡슐화된 시간 함수 사용
+            state.pauseStartTime = _perfNow(); 
             UI.overlayPause.classList.remove('hidden');
         } else {
             UI.overlayPause.classList.add('hidden');
@@ -492,8 +502,6 @@
 
         const deltaTime = (currentTime - lastTime) / 1000;
         
-        // 💡 방어 2: 브라우저 콘솔 등으로 시간이 임의로 느려지거나 조작되는 것을 방지
-        // 프레임 간격이 비정상적으로 길거나 짧으면 해당 프레임 무시
         if (deltaTime < 0 || deltaTime > 0.5) {
             lastTime = currentTime; 
             reqId = _reqAnimFrame(gameLoop); 
@@ -526,7 +534,7 @@
         }
 
         draw();
-        reqId = _reqAnimFrame(gameLoop); // 💡 캡슐화된 함수 사용
+        reqId = _reqAnimFrame(gameLoop); 
     }
 
     function draw() {
@@ -659,7 +667,7 @@
         }
 
         recordsData = loadRecords();
-        state.targetWidth = parseInt(UI.diffSelect.value, 10);
+        state.targetWidth = getValidatedDifficulty(); // 로드 시 DOM 변조 방어
         updateBestScoreDisplay(state.targetWidth.toString()); 
         draw(); 
     };
