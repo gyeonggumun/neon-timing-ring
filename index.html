@@ -165,6 +165,32 @@
         #game-container.blurred {
             filter: blur(6px); pointer-events: none;
         }
+
+        /* --- 💡 추가됨: 신기록 갱신 이펙트 --- */
+        @keyframes newRecordImpact {
+            0% { transform: translate(-50%, -50%) scale(0.8); box-shadow: 0 0 50px var(--neon-gold); border-color: var(--neon-gold); }
+            50% { transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 0 100px var(--neon-gold); border-color: var(--neon-gold); }
+            100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 30px var(--neon-gold); border-color: var(--neon-gold); }
+        }
+        
+        .impact-record {
+            animation: newRecordImpact 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+            border: 2px solid var(--neon-gold) !important;
+        }
+
+        #new-record-badge {
+            color: var(--neon-gold);
+            font-size: 18px;
+            font-weight: 700;
+            text-shadow: 0 0 15px var(--neon-gold);
+            margin-top: 15px;
+            animation: pulseRecord 1s infinite;
+        }
+
+        @keyframes pulseRecord {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
     </style>
 </head>
 <body>
@@ -209,6 +235,8 @@
         <div style="text-align: center; margin-bottom: 20px;">
             <p style="font-size:16px; color:#ccc; margin: 0 0 5px 0;">최종 획득 점수</p>
             <p style="margin: 0;"><span id="result-score" style="font-size:32px; color:#fff; font-weight:700; text-shadow: 0 0 10px var(--neon-red);">0</span> PTS</p>
+            <!-- 💡 추가됨: 신기록 뱃지 텍스트 -->
+            <p id="new-record-badge" class="hidden">🏆 NEW RECORD! 🏆</p>
         </div>
         <p style="font-size:13px; color:var(--neon-blue); margin-bottom:15px;">기록이 자동 저장되었습니다.</p>
         
@@ -314,15 +342,15 @@
         noMotion: document.getElementById('setting-nomotion'),
         container: document.getElementById('game-container'),
         tabBtns: document.querySelectorAll('.tab-btn'),
-        overlayIntro: document.getElementById('overlay-intro')
+        overlayIntro: document.getElementById('overlay-intro'),
+        newRecordBadge: document.getElementById('new-record-badge') // 💡 신기록 뱃지 추가
     };
 
-    // 💡 방어 3: DOM 요소 값 임의 변조 방어 로직 추가 (화이트리스트 검사)
     function getValidatedDifficulty() {
         let val = parseInt(UI.diffSelect.value, 10);
         if (val !== 60 && val !== 40 && val !== 20) {
             console.warn("🚨 비정상적인 난이도 값이 감지되어 기본값으로 복구합니다.");
-            val = 60; // 60, 40, 20이 아니면 강제로 60 설정
+            val = 60; 
             UI.diffSelect.value = "60"; 
         }
         return val;
@@ -384,7 +412,7 @@
     }
 
     UI.diffSelect.addEventListener('change', () => {
-        state.targetWidth = getValidatedDifficulty(); // 유효성 검사 통과한 값만 저장
+        state.targetWidth = getValidatedDifficulty(); 
         updateBestScoreDisplay(state.targetWidth.toString());
     });
 
@@ -436,7 +464,7 @@
         state.rotationSpeed = 180; 
         state.isPaused = false;
         
-        state.targetWidth = getValidatedDifficulty(); // 시작 시 DOM 조작 방어 검사
+        state.targetWidth = getValidatedDifficulty(); 
         
         UI.overlayStart.classList.add('hidden');
         UI.overlayResult.classList.add('hidden');
@@ -449,6 +477,7 @@
         reqId = _reqAnimFrame(gameLoop);
     }
 
+    // 💡 변경됨: 신기록 달성 시 화면 이펙트 추가
     function endGame() {
         state.status = 'fail';
         
@@ -456,6 +485,14 @@
         const dateStr = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
         const playedDiffKey = state.targetWidth.toString(); 
         const finalScore = ScoreSystem.get();
+        
+        // 💡 기록 저장 전 최고 점수 확인
+        let currentBest = 0;
+        if (recordsData[playedDiffKey] && recordsData[playedDiffKey].length > 0) {
+            currentBest = recordsData[playedDiffKey][0].score;
+        }
+        
+        const isNewRecord = finalScore > currentBest && finalScore > 0;
         
         recordsData[playedDiffKey].push({
             date: dateStr,
@@ -468,13 +505,38 @@
         saveRecords();
         updateBestScoreDisplay(UI.diffSelect.value); 
         
-        UI.resultTitle.style.color = "var(--neon-red)";
-        UI.resultTitle.style.textShadow = "0 0 15px var(--neon-red)";
-        UI.resultScore.innerText = finalScore;
+        // UI 기본 상태 초기화
+        UI.overlayResult.classList.remove('impact-record');
         
+        // 💡 신기록 달성 여부에 따른 이펙트 및 텍스트 변경 분기
+        if (isNewRecord) {
+            UI.resultTitle.innerText = "NEW BEST SCORE!";
+            UI.resultTitle.style.color = "var(--neon-gold)";
+            UI.resultTitle.style.textShadow = "0 0 15px var(--neon-gold)";
+            UI.resultScore.style.textShadow = "0 0 10px var(--neon-gold)";
+            UI.resultScore.style.color = "var(--neon-gold)";
+            
+            UI.newRecordBadge.classList.remove('hidden');
+            UI.overlayResult.classList.add('impact-record');
+            
+            // 신기록 팡파레 효과음 (히트음을 3연속 재생)
+            playSound('hit');
+            setTimeout(() => playSound('hit'), 150);
+            setTimeout(() => playSound('hit'), 300);
+        } else {
+            UI.resultTitle.innerText = "GAME OVER";
+            UI.resultTitle.style.color = "var(--neon-red)";
+            UI.resultTitle.style.textShadow = "0 0 15px var(--neon-red)";
+            UI.resultScore.style.textShadow = "0 0 10px var(--neon-red)";
+            UI.resultScore.style.color = "#fff";
+
+            UI.newRecordBadge.classList.add('hidden');
+            playSound('fail'); 
+            triggerShake(); 
+        }
+
+        UI.resultScore.innerText = finalScore;
         UI.overlayResult.classList.remove('hidden');
-        playSound('fail'); 
-        triggerShake(); 
     }
 
     function togglePause() {
@@ -667,7 +729,7 @@
         }
 
         recordsData = loadRecords();
-        state.targetWidth = getValidatedDifficulty(); // 로드 시 DOM 변조 방어
+        state.targetWidth = getValidatedDifficulty(); 
         updateBestScoreDisplay(state.targetWidth.toString()); 
         draw(); 
     };
