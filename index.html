@@ -243,9 +243,13 @@
 </div>
 
 <script>
-// 💡 추가됨: 즉시 실행 함수(IIFE)로 감싸 변수 및 로직의 전역 접근 원천 차단
 (() => {
-    // 💡 추가됨: 점수 변조 방어 로직 (섀도우 해시 및 클로저 캡슐화)
+    // 💡 방어 1: 브라우저 원본 시간 함수들 안전하게 복사 및 격리
+    // 사용자가 콘솔에서 글로벌 함수를 오버라이드해도 내부 동작에는 영향을 주지 못함
+    const _reqAnimFrame = requestAnimationFrame.bind(window);
+    const _cancelAnimFrame = cancelAnimationFrame.bind(window);
+    const _perfNow = performance.now.bind(performance);
+
     const ScoreSystem = (() => {
         let _score = 0;
         let _salt = Math.random().toString(36).substring(2);
@@ -430,9 +434,9 @@
         UI.overlayPause.classList.add('hidden');
         randomizeTarget();
         
-        lastTime = performance.now();
-        if (reqId) cancelAnimationFrame(reqId);
-        reqId = requestAnimationFrame(gameLoop);
+        lastTime = _perfNow(); // 💡 캡슐화된 시간 함수 사용
+        if (reqId) _cancelAnimFrame(reqId);
+        reqId = _reqAnimFrame(gameLoop);
     }
 
     function endGame() {
@@ -468,11 +472,11 @@
         state.isPaused = !state.isPaused;
         
         if (state.isPaused) {
-            state.pauseStartTime = performance.now();
+            state.pauseStartTime = _perfNow(); // 💡 캡슐화된 시간 함수 사용
             UI.overlayPause.classList.remove('hidden');
         } else {
             UI.overlayPause.classList.add('hidden');
-            lastTime = performance.now(); 
+            lastTime = _perfNow(); 
         }
     }
 
@@ -480,13 +484,22 @@
         if (state.status === 'playing' && state.isPaused) {
             const pausedDuration = (currentTime - state.pauseStartTime) / 1000;
             UI.pauseTime.innerText = pausedDuration.toFixed(1);
-            lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
+            lastTime = currentTime; reqId = _reqAnimFrame(gameLoop); return;
         }
         if (state.status !== 'playing') {
-            lastTime = currentTime; reqId = requestAnimationFrame(gameLoop); return;
+            lastTime = currentTime; reqId = _reqAnimFrame(gameLoop); return;
         }
 
         const deltaTime = (currentTime - lastTime) / 1000;
+        
+        // 💡 방어 2: 브라우저 콘솔 등으로 시간이 임의로 느려지거나 조작되는 것을 방지
+        // 프레임 간격이 비정상적으로 길거나 짧으면 해당 프레임 무시
+        if (deltaTime < 0 || deltaTime > 0.5) {
+            lastTime = currentTime; 
+            reqId = _reqAnimFrame(gameLoop); 
+            return;
+        }
+        
         lastTime = currentTime;
 
         state.rotationSpeed += 10 * deltaTime;
@@ -513,7 +526,7 @@
         }
 
         draw();
-        reqId = requestAnimationFrame(gameLoop);
+        reqId = _reqAnimFrame(gameLoop); // 💡 캡슐화된 함수 사용
     }
 
     function draw() {
